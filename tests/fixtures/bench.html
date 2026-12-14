@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><title>試験: Whisper の速さ比べ</title></head>
+<body>
+  <!--
+    whisper-worker.js を直接動かして、モデルと GPU/CPU の割り振りごとの時間を計る。tests/serve.mjs で配信して開く。
+    window.__bench({ model, device, audio }) → { loadSec, windows: [秒...], voicedSec, text }
+    device は 'webgpu' | 'wasm' | { encoder_model: 'webgpu', decoder_model_merged: 'wasm' } など
+  -->
+  <script src="/src/vad.js"></script>
+  <script>
+    window.__bench = async ({ model, device, audio = 'meeting-stereo.wav', maxWindows = 99 }) => {
+      const buf = await new AudioContext({ sampleRate: 16000 })
+        .decodeAudioData(await (await fetch('/tests/fixtures/audio/' + audio)).arrayBuffer());
+      const ch = buf.getChannelData(1);   // 相手の声
+      const wins = MeetVad.speechWindows(ch, 16000).slice(0, maxWindows);
+      const w = new Worker('/src/whisper-worker.js', { type: 'module' });
+      const next = () => new Promise((resolve, reject) => {
+        w.onmessage = (ev) => {
+          if (ev.data.type === 'progress') return;
+          if (ev.data.type === 'error') reject(new Error(ev.data.message)); else resolve(ev.data);
+        };
+      });
+      let t = performance.now();
+      w.postMessage({ type: 'load', model, prefer: 'webgpu', device });
+      await next();
+      const loadSec = (performance.now() - t) / 1000;
+      const times = [];
+      const texts = [];
+      for (const x of wins) {
+        t = performance.now();
+        const a = ch.slice(x.start, x.end);
+        w.postMessage({ type: 'run', id: 1, audio: a, offset: 0 }, [a.buffer]);
+        const r = await next();
+        times.push(Math.round((performance.now() - t) / 100) / 10);
+        texts.push(r.chunks.map((c) => c.text).join(''));
+      }
+      w.terminate();
+      return {
+        loadSec: Math.round(loadSec * 10) / 10, windows: times,
+        voicedSec: Math.round(wins.reduce((a, x) => a + (x.end - x.start), 0) / 1600) / 10,
+        text: texts.join(' / ').slice(0, 120),
+      };
+    };
+  </script>
+</body>
+</html>

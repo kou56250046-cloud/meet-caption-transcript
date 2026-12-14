@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>試験: Whisper 文字起こし（chrome API を差し替え）</title>
+  <link rel="stylesheet" href="/src/page.css">
+</head>
+<body>
+  <!--
+    src/transcribe.html の画面をそのまま読み込み、chrome.* を差し替えて動かす試験用ページ。
+    tests/serve.mjs で配信して開く。?model=whisper-small|whisper-large-v3-turbo で選ぶモデルを決める。
+    録音は tests/fixtures/audio/meeting-stereo.wav（合成音声）を IndexedDB に入れて使う。
+    結果: window.__downloads に保存されたファイル（名前と中身）、window.__done が true で終わり。
+  -->
+  <script>
+    (function () {
+      'use strict';
+      const REC = new Date(2026, 11, 8, 14, 0, 0).getTime();
+      const model = new URLSearchParams(location.search).get('model') || 'whisper-small';
+      const mem = {
+        settings: { whisperModel: model },
+        's:test': {
+          title: '定例ミーティング', code: 'abc-defg-hij', startedAt: REC,
+          entries: [
+            // 相手（右）は 1 秒から話す。字幕は少し遅れて出る
+            { kind: 'caption', speaker: '山田', time: REC + 2500, text: '（字幕）' },
+            { kind: 'caption', speaker: 'あなた', time: REC + 14000, text: '（字幕）' },
+          ],
+        },
+      };
+      window.__downloads = [];
+      window.__done = false;
+      const pick = (keys) => {
+        if (keys == null) return { ...mem };
+        const list = Array.isArray(keys) ? keys : [keys];
+        const out = {};
+        for (const k of list) if (k in mem) out[k] = mem[k];
+        return out;
+      };
+      window.chrome = {
+        runtime: { getURL: (p) => '/' + p },
+        storage: {
+          local: {
+            get: async (k) => pick(k),
+            set: async (o) => { Object.assign(mem, o); },
+            remove: async (k) => { delete mem[k]; },
+          },
+          onChanged: { addListener() {} },
+        },
+        downloads: {
+          download: async ({ url, filename }) => {
+            const blob = await (await fetch(url)).blob();
+            const text = /\.md$/.test(filename) ? await blob.text() : null;
+            window.__downloads.push({ filename, size: blob.size, text });
+            if (/_whisper\.md$/.test(filename)) window.__done = true;
+            return window.__downloads.length;
+          },
+        },
+      };
+      window.__REC = REC;
+    })();
+  </script>
+  <script src="/src/recstore.js"></script>
+  <script>
+    (async function () {
+      // 画面は本物の transcribe.html から取る
+      const html = await (await fetch('/src/transcribe.html')).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      document.body.prepend(document.importNode(doc.querySelector('main'), true));
+
+      // 録音を1件入れる（前回の試験の残りは消す）
+      const R = globalThis.MeetRecStore;
+      for (const r of await R.listRecs()) await R.deleteRec(r.id);
+      // ?audio=meeting-stereo-x5.wav で長い録音に替えられる（速さを計る用。終了時刻は音声の長さから出す）
+      const audio = (new URLSearchParams(location.search).get('audio') || 'meeting-stereo.wav').replace(/[^\w.-]/g, '');
+      const blob = await (await fetch('/tests/fixtures/audio/' + audio)).blob();
+      await R.putRec({
+        id: 'abc-defg-hij_test', tabId: 1, code: 'abc-defg-hij', title: '定例ミーティング', sessionKey: 's:test',
+        startedAt: window.__REC, endedAt: audio === 'meeting-stereo.wav' ? window.__REC + 24600 : null, updatedAt: window.__REC,
+        mime: 'audio/wav', bytes: 0, micOk: true, saved: false,
+      });
+      await R.addChunk('abc-defg-hij_test', 0, blob);
+
+      for (const src of ['/src/transcript.js', '/src/align.js', '/src/vad.js', '/src/whisper-client.js', '/src/transcribe.js']) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.body.append(s);
+        });
+      }
+      window.__ready = true;
+    })();
+  </script>
+</body>
+</html>

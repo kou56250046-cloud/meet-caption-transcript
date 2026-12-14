@@ -1,0 +1,68 @@
+# 配布用の zip を作って GitHub Releases に置く。
+# タグ v* を push したとき（例: git tag v0.3.0 && git push origin v0.3.0）と、Actions の画面から手動で実行したときに動く。
+# モデル（約 1GB）はリポジトリに入れず、ここで tools/fetch-assets.mjs が取り、tools/assets.lock.json のハッシュと照合する。
+# 置く名前は版によらず固定なので、配布ページ（docs/index.html）のリンクは
+#   https://github.com/<owner>/<repo>/releases/latest/download/meet-caption-transcript-standard.zip
+# のまま、いつも最新版を指す。
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: モデルと vendor のキャッシュ
+        uses: actions/cache@v4
+        with:
+          path: |
+            models
+            vendor
+          key: assets-${{ hashFiles('tools/assets.lock.json') }}
+
+      - name: モデルと vendor を取る（ハッシュを照合）
+        run: node tools/fetch-assets.mjs
+
+      - name: テスト
+        run: node --test tests/*.test.mjs
+
+      - name: zip を作る（全部入りと標準版）
+        run: |
+          node tools/build.mjs --zip --full
+          node tools/build.mjs --zip --full --models small
+          VERSION=$(node -p "require('./manifest.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp "dist/meet-caption-transcript-v$VERSION-full.zip" dist/meet-caption-transcript-full.zip
+          cp "dist/meet-caption-transcript-v$VERSION-standard.zip" dist/meet-caption-transcript-standard.zip
+          ls -l dist/*.zip
+
+      - name: Releases に置く
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in v*) ;; *) TAG="v$VERSION" ;; esac
+          FILES="dist/meet-caption-transcript-standard.zip dist/meet-caption-transcript-full.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" $FILES --clobber
+          else
+            gh release create "$TAG" $FILES --target "$GITHUB_SHA" --title "v$VERSION" \
+              --notes "配布ページ: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/
+
+          - meet-caption-transcript-standard.zip … 標準版（Whisper small のみ）
+          - meet-caption-transcript-full.zip … 全部入り（small と large-v3-turbo）
+
+          展開して、中の meet-caption-transcript フォルダを chrome://extensions の「パッケージ化されていない拡張機能を読み込む」で選んでください。"
+          fi

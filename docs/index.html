@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>会議の録音と文字起こし — Chrome 拡張のダウンロード</title>
+  <meta name="description" content="会議を録音し、PC の中の Whisper で文字起こしする Chrome 拡張。外部とは通信しません。">
+  <style>
+    :root {
+      --bg: #f5f3ef; --surface: #ffffff; --ink: #1d1c1a; --muted: #6e6a63; --line: #e6e2db;
+      --accent: #2f5bea; --accent-ink: #ffffff; --rec: #e5484d; --warn: #a35c00;
+      --shadow: 0 1px 2px rgba(29, 28, 26, .06), 0 4px 14px rgba(29, 28, 26, .06);
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141413; --surface: #1e1e1c; --ink: #ece9e3; --muted: #9a958c; --line: #2e2d2a;
+        --accent: #7c9bff; --accent-ink: #0f1530; --warn: #f0a94a; --shadow: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font: 15px/1.75 "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 40px 20px 72px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { display: inline-flex; align-items: center; gap: 3px; height: 28px; }
+    .logo i { display: block; width: 4px; border-radius: 2px; background: var(--accent); }
+    .logo i:nth-child(1) { height: 12px; } .logo i:nth-child(2) { height: 26px; }
+    .logo i:nth-child(3) { height: 17px; } .logo i:nth-child(4) { height: 9px; }
+    h1 { margin: 0; font-size: 24px; letter-spacing: .01em; }
+    .lead { margin: 14px 0 28px; color: var(--muted); }
+    .lead b { color: var(--ink); }
+
+    .dl { display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+    .btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 20px; border-radius: 12px; text-decoration: none; font-weight: 700;
+    }
+    .btn small { font-weight: 500; font-size: 13px; }
+    .btn.main { background: var(--accent); color: var(--accent-ink); font-size: 18px; }
+    .btn.main:hover { filter: brightness(1.08); }
+    .btn.sub { border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+    .btn.sub:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .which { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+    h2 { margin: 40px 0 12px; font-size: 18px; }
+    ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+    ol.steps li {
+      counter-increment: s; display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start;
+      padding: 12px 16px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow);
+    }
+    ol.steps li::before {
+      content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; margin-top: 2px;
+      border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px;
+    }
+    code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; padding: 1px 6px; border-radius: 6px; background: var(--line); }
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .mode { padding: 14px 16px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+    .mode b { display: block; color: var(--rec); }
+    .mode span { color: var(--muted); font-size: 14px; }
+    ul.notes { margin: 16px 0 0; padding-left: 1.2em; }
+    ul.notes li { margin: 4px 0; }
+    .warn { color: var(--warn); }
+    footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h1>会議の録音と文字起こし</h1>
+    </header>
+    <p class="lead">
+      会議を録音し、<b>この PC の中で</b> Whisper（音声認識）にかけて文字にする Chrome 拡張です。
+      会議中から発言ごとに文字が出て、止めると音声と文字起こしを保存します。
+      <b>音声も文字も外部へは送りません。</b>インストールするソフトも料金もありません。
+    </p>
+
+    <section class="dl" aria-label="ダウンロード">
+      <a class="btn main" href="https://github.com/kou56250046-cloud/meet-caption-transcript/releases/latest/download/meet-caption-transcript-standard.zip">
+        <span>ダウンロード（標準版）</span><small>zip・約 270MB</small>
+      </a>
+      <a class="btn sub" href="https://github.com/kou56250046-cloud/meet-caption-transcript/releases/latest/download/meet-caption-transcript-full.zip">
+        <span>全部入り（高精度モデル付き）</span><small>zip・約 1GB</small>
+      </a>
+      <p class="which">迷ったら標準版。全部入りは、会議の後に精度の高いモデル（large-v3-turbo）で起こし直したいときや、GPU のある PC 向けです。</p>
+    </section>
+
+    <h2>入れ方（最初の1回だけ）</h2>
+    <ol class="steps">
+      <li><div>ダウンロードした zip を右クリック →「<b>すべて展開</b>」。展開したフォルダは、消したり動かしたりしない場所（例: ドキュメント）に置きます。</div></li>
+      <li><div>Chrome のアドレスバーに <code>chrome://extensions</code> と入力して開きます。</div></li>
+      <li><div>右上の「<b>デベロッパー モード</b>」をオンにします。</div></li>
+      <li><div>「<b>パッケージ化されていない拡張機能を読み込む</b>」を押し、展開した中の <code>meet-caption-transcript</code> フォルダ（<code>manifest.json</code> がある所）を選びます。</div></li>
+      <li><div>ツールバーのパズルのアイコンから「会議の録音と文字起こし」をピン留めしておくと便利です。</div></li>
+    </ol>
+
+    <h2>使い方</h2>
+    <p>拡張のアイコンを押し、場面に合わせてボタンを選びます。小さな録音の画面が開きます。</p>
+    <div class="modes">
+      <div class="mode"><b>● このタブ</b><span>ブラウザで参加する会議（Zoom・Teams・Meet など）。タブの音＋マイク</span></div>
+      <div class="mode"><b>● PC の音</b><span>デスクトップアプリの会議。Chrome の選択画面で「画面全体」と「システムの音声を共有」を選びます</span></div>
+      <div class="mode"><b>● マイクだけ</b><span>対面の会議</span></div>
+    </div>
+    <ul class="notes">
+      <li>止めると、ダウンロード / meet-transcripts に音声（<code>.webm</code>）と文字起こし（<code>_whisper.md</code>）を保存します。</li>
+      <li>「PC の音」の選択画面は会議の画面共有とは別物です。参加者には何も届かず、映像も保存しません。</li>
+      <li class="warn">会議を録音するときは、参加者に一言伝えてください。</li>
+    </ul>
+
+    <h2>新しい版に入れ替えるとき</h2>
+    <p>新しい zip を展開し、前のフォルダの中身を置き換えてから、<code>chrome://extensions</code> でこの拡張の「再読み込み」（丸い矢印）を押します。</p>
+
+    <footer>
+      <a href="https://github.com/kou56250046-cloud/meet-caption-transcript">ソースコード</a> ・
+      <a href="https://github.com/kou56250046-cloud/meet-caption-transcript/releases">これまでの版</a>
+    </footer>
+  </main>
+</body>
+</html>

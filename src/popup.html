@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="brand">
+    <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <h1>会議の録音と文字起こし</h1>
+  </header>
+
+  <section id="hero" class="hero" data-state="idle" aria-live="polite">
+    <div class="hero-top">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="status" class="status">確認しています…</span>
+    </div>
+    <div class="wave" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <div id="modes" class="modes" hidden>
+      <button class="mode" type="button" data-mode="tab"><b>● このタブ</b><small>ブラウザの Zoom・Teams・Meet など。タブの音＋マイク</small></button>
+      <button class="mode" type="button" data-mode="pc"><b>● PC の音</b><small>デスクトップアプリの会議。PC で鳴る音＋マイク</small></button>
+      <button class="mode" type="button" data-mode="mic"><b>● マイクだけ</b><small>対面の会議</small></button>
+    </div>
+
+    <div id="recActs" class="recacts" hidden>
+      <button id="openRec" class="primary" type="button">録音の画面を開く</button>
+      <button id="stopRec" class="stopbtn" type="button">■ 停止</button>
+    </div>
+    <p id="note" class="warn" hidden></p>
+  </section>
+
+  <button id="openTranscribe" class="linkbtn" type="button">録音の一覧と Whisper 文字起こし　→</button>
+  <p class="path">保存先　ダウンロード / meet-transcripts</p>
+
+  <section id="records" class="records" hidden>
+    <h2>以前の字幕記録 <span id="total" class="total"></span></h2>
+    <ul id="list"></ul>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

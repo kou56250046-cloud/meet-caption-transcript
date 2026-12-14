@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>録音 — 会議の録音と文字起こし</title>
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="recorder.css">
+</head>
+<body>
+  <main class="rec-page">
+    <header class="rec-head" id="head" data-state="idle">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="rec-title">
+        <b id="modeLabel">録音</b>
+        <span id="status" aria-live="polite">準備しています…</span>
+      </div>
+      <button id="stopBtn" class="stop" type="button" hidden>■ 停止</button>
+    </header>
+
+    <section id="setup" class="rec-setup" hidden>
+      <label id="srcRow" class="row" hidden>
+        <span>相手の音</span>
+        <select id="src"></select>
+      </label>
+      <p id="srcHint" class="hint" hidden></p>
+      <label class="row check">
+        <input id="liveOn" type="checkbox" checked>
+        <span>会議中に文字起こしする</span>
+      </label>
+      <label id="modelRow" class="row" hidden>
+        <span>モデル</span>
+        <select id="model"></select>
+      </label>
+      <button id="startBtn" class="primary" type="button" hidden>● 録音を開始</button>
+    </section>
+
+    <p id="note" class="rec-note" hidden></p>
+
+    <section class="rec-live">
+      <div class="live-head">
+        <span id="engine" class="engine"></span>
+        <span id="lag" class="lag"></span>
+      </div>
+      <ol id="lines" class="lines" aria-live="polite"></ol>
+      <p id="emptyLines" class="empty-lines">発言の区切りごとに、ここに文字が出ます。</p>
+    </section>
+
+    <section id="done" class="rec-done" hidden>
+      <p id="doneText"></p>
+      <button id="closeBtn" class="primary" type="button">閉じる</button>
+    </section>
+  </main>
+
+  <script src="transcript.js"></script>
+  <script src="align.js"></script>
+  <script src="vad.js"></script>
+  <script src="recstore.js"></script>
+  <script src="whisper-client.js"></script>
+  <script src="recorder.js"></script>
+</body>
+</html>

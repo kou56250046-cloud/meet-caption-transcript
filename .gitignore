@@ -1,0 +1,7 @@
+dist/
+models/
+vendor/
+*.part
+*.zip
+.claude/
+.playwright-mcp/

@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "会議の録音と文字起こし",
+  "version": "0.3.0",
+  "description": "ブラウザの会議・デスクトップアプリ・対面の会議を録音し、端末内の Whisper で文字起こしして、ダウンロードフォルダに保存します。外部とは通信しません。",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "downloads", "tabCapture"],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "会議の録音と文字起こし"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self' blob: data:"
+  },
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "cross_origin_opener_policy": { "value": "same-origin" }
+}

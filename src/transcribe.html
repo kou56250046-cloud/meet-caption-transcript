@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>録音と Whisper 文字起こし — 会議の録音と文字起こし</title>
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <main class="page">
+    <header class="brand">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h1>録音と Whisper 文字起こし</h1>
+    </header>
+    <p class="lead">録音した会議を、この PC の中だけで Whisper にかけて文字にします。音声も文字も外へは送りません。
+      結果は <b>ダウンロード / meet-transcripts</b> に <code>_whisper.md</code> で保存します。</p>
+
+    <section class="card">
+      <h2>モデル</h2>
+      <div id="models" class="models" role="radiogroup" aria-label="モデル"></div>
+      <p id="env" class="env"></p>
+    </section>
+
+    <section class="card">
+      <h2>録音 <span id="total" class="total"></span></h2>
+      <p id="empty" class="empty" hidden>まだ録音はありません。拡張のポップアップの録音ボタン（このタブ／PC の音／マイクだけ）で録ります。</p>
+      <ul id="list" class="list"></ul>
+      <div class="fromfile">
+        <label class="filebtn">
+          <input id="file" type="file" accept="audio/*,video/webm,video/mp4">
+          <span>音声ファイルを選んで起こす</span>
+        </label>
+        <span class="hint">ステレオなら 左＝自分・右＝相手 として扱います</span>
+      </div>
+    </section>
+
+    <section id="job" class="card job" hidden aria-live="polite">
+      <h2 id="jobTitle">文字起こし</h2>
+      <p id="stage" class="stage"></p>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="barFill"></i></div>
+      <p id="eta" class="eta"></p>
+      <p id="jobWarn" class="warn">処理が終わるまで、このタブを閉じないでください。</p>
+      <div id="jobDone" class="done" hidden>
+        <p id="doneText"></p>
+        <button id="saveAgain" class="primary" type="button">もう一度保存</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="transcript.js"></script>
+  <script src="align.js"></script>
+  <script src="vad.js"></script>
+  <script src="recstore.js"></script>
+  <script src="whisper-client.js"></script>
+  <script src="transcribe.js"></script>
+</body>
+</html>

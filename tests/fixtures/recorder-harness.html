@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>試験: 録音の画面（chrome API と音の入力を差し替え）</title>
+  <link rel="stylesheet" href="/src/page.css">
+  <link rel="stylesheet" href="/src/recorder.css">
+</head>
+<body>
+  <!--
+    src/recorder.html の画面をそのまま読み込み、chrome.* と音の入力を差し替えて動かす試験用ページ。
+    tests/serve.mjs で配信して開く。
+      ?mode=tab（既定）: タブの音＝them.wav、マイク＝me.wav（どちらも合成音声）
+      ?mode=mic        : マイク＝me.wav
+      &model=whisper-small|whisper-large-v3-turbo  &live=0 で逐次をオフ
+    音は再生しながら流すので、実時間かかる（合成音声は約 25 秒）。
+    window.__stopWhenEnded() で音の終わりに停止する。結果: window.__downloads、window.__done が true で終わり。
+  -->
+  <script>
+    (function () {
+      'use strict';
+      const q = new URLSearchParams(location.search);
+      const mode = q.get('mode') || 'tab';
+      const mem = { settings: { liveModel: q.get('model') || 'whisper-small', liveTranscribe: q.get('live') !== '0' } };
+      const listeners = [];
+      window.__downloads = [];
+      window.__done = false;
+      window.__tabs = [];
+      const pick = (keys) => {
+        if (keys == null) return { ...mem };
+        const list = Array.isArray(keys) ? keys : [keys];
+        const out = {};
+        for (const k of list) if (k in mem) out[k] = mem[k];
+        return out;
+      };
+      window.chrome = {
+        runtime: {
+          getURL: (p) => '/' + p,
+          sendMessage: async (msg) => {
+            if (msg.type === 'rec-stream-id') return { ok: true, streamId: 'fake-tab' };
+            for (const fn of listeners) fn(msg, {}, () => {});
+            return { ok: true };
+          },
+          onMessage: { addListener: (fn) => listeners.push(fn) },
+        },
+        storage: {
+          local: {
+            get: async (k) => pick(k),
+            set: async (o) => { Object.assign(mem, o); },
+            remove: async (k) => { delete mem[k]; },
+          },
+          onChanged: { addListener() {} },
+        },
+        windows: { getCurrent: async () => ({ id: 1 }) },
+        tabs: { create: async (o) => { window.__tabs.push(o.url); } },
+        downloads: {
+          download: async ({ url, filename }) => {
+            const blob = await (await fetch(url)).blob();
+            const text = /\.md$/.test(filename) ? await blob.text() : null;
+            window.__downloads.push({ filename, size: blob.size, text });
+            if (/_whisper\.md$/.test(filename)) window.__done = true;
+            return window.__downloads.length;
+          },
+        },
+      };
+      window.__mem = mem;
+
+      // 音の入力: wav を <audio> で鳴らし、その音をストリームにする（スピーカーには出さない）
+      const players = [];
+      function wavStream(name) {
+        const a = new Audio('/tests/fixtures/audio/' + name);
+        a.muted = false;
+        a.volume = 1;
+        players.push(a);
+        const ctx = new AudioContext();
+        const src = ctx.createMediaElementSource(a);
+        const dest = ctx.createMediaStreamDestination();
+        src.connect(dest);
+        a.play();
+        return dest.stream;
+      }
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        if (c && c.audio && c.audio.mandatory) return wavStream('them.wav');
+        return wavStream('me.wav');
+      };
+      navigator.mediaDevices.enumerateDevices = async () => [];
+      window.__stopWhenEnded = () => new Promise((resolve) => {
+        const check = () => {
+          if (players.length && players.every((p) => p.ended)) {
+            for (const fn of listeners) fn({ type: 'rec-stop' }, {}, () => {});
+            resolve(true);
+          } else setTimeout(check, 500);
+        };
+        check();
+      });
+      history.replaceState(null, '', '?mode=' + mode + '&tabId=7&title=' + encodeURIComponent('試験の会議'));
+    })();
+  </script>
+  <script>
+    (async function () {
+      const html = await (await fetch('/src/recorder.html')).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      document.body.prepend(document.importNode(doc.querySelector('main'), true));
+      for (const src of ['/src/transcript.js', '/src/align.js', '/src/vad.js', '/src/recstore.js', '/src/whisper-client.js', '/src/recorder.js']) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.body.append(s);
+        });
+      }
+      window.__ready = true;
+    })();
+  </script>
+</body>
+</html>
